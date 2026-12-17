@@ -1,18 +1,64 @@
 ---
 // src/layouts/Layout.astro
 import '../styles/global.css';
-import Header from '../components/Header.astro'; 
-import Footer from '../components/Footer.astro'; 
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
 
 interface Props {
 	title: string;
+	description?: string;
 	isBlog?: boolean;
+	ogImage?: string;
 }
 
-const { title, isBlog = false } = Astro.props;
+const {
+	title,
+	description = 'Davide Scarpa - Soluzioni Web professionali. Sviluppo siti web, web app e applicazioni mobile su misura.',
+	isBlog = false,
+	ogImage = '/Logo-Scritta.svg',
+} = Astro.props;
 
 // Rileva automaticamente se siamo in una pagina del blog tramite l'URL
 const isBlogPage = isBlog || Astro.url.pathname.startsWith('/blog');
+
+const siteUrl = Astro.site ? Astro.site.toString().replace(/\/$/, '') : 'https://davidescarpa.com';
+const canonicalUrl = new URL(Astro.url.pathname, `${siteUrl}/`).href;
+const ogImageUrl = new URL(ogImage, `${siteUrl}/`).href;
+
+const jsonLdData = {
+	'@context': 'https://schema.org',
+	'@graph': [
+		{
+			'@type': 'WebSite',
+			'@id': `${siteUrl}/#website`,
+			url: `${siteUrl}/`,
+			name: 'Davide Scarpa - Soluzioni Web',
+			description,
+			inLanguage: 'it-IT',
+			publisher: {
+				'@id': `${siteUrl}/#provider`,
+			},
+		},
+		{
+			'@type': 'ProfessionalService',
+			'@id': `${siteUrl}/#provider`,
+			name: 'Davide Scarpa - Soluzioni Web',
+			url: `${siteUrl}/`,
+			email: 'mailto:info@davidescarpa.com',
+			image: ogImageUrl,
+			address: {
+				'@type': 'PostalAddress',
+				addressLocality: 'Cagliari',
+				addressRegion: 'Sardegna',
+				addressCountry: 'IT',
+			},
+			areaServed: {
+				'@type': 'Country',
+				name: 'Italia',
+			},
+		},
+	],
+};
 ---
 
 <!DOCTYPE html>
@@ -27,67 +73,90 @@ const isBlogPage = isBlog || Astro.url.pathname.startsWith('/blog');
 
 			gtag('config', 'G-FP34E3GSXS');
 		</script>
-		<meta name="theme-color" content="#020617">
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+		<!-- Font Montserrat (700) e Inter (400) -->
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@700;800&display=swap"
+			rel="stylesheet"
+		/>
+
 		<meta charset="UTF-8" />
-		<meta name="description" content="Davide Scarpa - Soluzioni Web professionali. Sviluppo siti web, web app e applicazioni mobile su misura." />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<link rel="icon" type="image/png" href="/favicon.png" sizes="512x512">
+		<meta name="theme-color" content="#F7F9FB" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+		<meta name="description" content={description} />
+		<link rel="canonical" href={canonicalUrl} />
+
+		<!-- Open Graph -->
+		<meta property="og:type" content={isBlogPage ? 'article' : 'website'} />
+		<meta property="og:locale" content="it_IT" />
+		<meta property="og:site_name" content="Davide Scarpa - Soluzioni Web" />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={canonicalUrl} />
+		<meta property="og:image" content={ogImageUrl} />
+
+		<!-- Twitter Card -->
+		<meta name="twitter:card" content="summary" />
+		<meta name="twitter:title" content={title} />
+		<meta name="twitter:description" content={description} />
+		<meta name="twitter:image" content={ogImageUrl} />
+
+		<link rel="icon" type="image/png" href="/favicon.png" sizes="512x512" />
+		<link rel="sitemap" href="/sitemap-index.xml" />
 		<title>{title}</title>
-		
+
+		<!-- Dati strutturati JSON-LD -->
+		<script type="application/ld+json" set:html={JSON.stringify(jsonLdData)} />
+
 		<!-- Pre-impostazione colore di sfondo -->
 		<style is:inline>
-			html { background-color: #020617; }
+			html { background-color: #F7F9FB; }
 		</style>
 	</head>
 
-<body class="bg-transparent text-slate-100 antialiased min-h-screen m-0 p-0 overflow-x-hidden selection:bg-cyan-500 selection:text-slate-950">
-    
-    <!-- Sfondo FISSO globale -->
-    <div class="fixed inset-0 -z-50 w-full h-full overflow-hidden bg-slate-950">
-        <img 
-            src="/sfondotech.webp" 
-            alt="Sfondo tecnologico" 
-            class="parallax-bg absolute inset-0 w-full h-[130vh] object-cover object-top transition-transform duration-[50ms] ease-out" 
-        />
-        <!-- Overlay scuro -->
-        <div class="absolute inset-0 bg-slate-950/80"></div>
-    </div>
+<body class="bg-[#F7F9FB] text-slate-900 font-sans antialiased min-h-screen m-0 p-0 overflow-x-hidden selection:bg-[#2C5E8A] selection:text-white">
 
-    <Header />
+	<Header />
 
-    <main class="w-full relative">
-        <slot />
-    </main>
+	<main class="w-full relative">
+		<slot />
+	</main>
 
-    <Footer />
+	<Footer />
 
-    <!-- Pulsante di contatto mobile fluttuante (Escluso automaticamente nel blog) -->
-    {!isBlogPage && (
-        <div class="fixed bottom-6 right-6 z-50 md:hidden">
-            <a href="mailto:info@davidescarpa.com?subject=Richiesta%2520Informazioni" 
-               class="flex items-center bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-5 py-3 rounded-xl shadow-lg shadow-cyan-500/20 transition-all duration-200 active:scale-95">
-                <span>Inizia il tuo progetto</span>
-            </a>
-        </div>
-    )}
+	<!-- Pulsante di contatto mobile fluttuante (Nascosto per evitare sovrapposizioni) -->
+	{!isBlogPage && (
+		<div class="hidden">
+			<a
+				href="mailto:info@davidescarpa.com?subject=Richiesta%20Informazioni"
+				class="flex items-center bg-[#2C5E8A] hover:bg-[#1E4466] text-white font-bold px-5 py-3 rounded-xl shadow-md border border-[#4FB3E8]/40 transition-colors duration-200 active:scale-95"
+			>
+				<span>Inizia il tuo progetto</span>
+			</a>
+		</div>
+	)}
 
-    <script>
-        window.addEventListener('scroll', () => {
-            const scrolled = window.scrollY;
-            const bg = document.querySelector('.parallax-bg') as HTMLElement;
-            if (bg) {
-                const yOffset = scrolled * 0.1;
-                bg.style.transform = `translate3d(0, -${yOffset}px, 0)`;
-            }
-        }, { passive: true });
-    </script>
 </body>
 
 </html>
 
 <style is:global>
 	:root {
-		font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+		--font-heading: 'Montserrat', system-ui, -apple-system, sans-serif;
+		--font-body: 'Inter', system-ui, -apple-system, sans-serif;
+		font-family: var(--font-body);
+	}
+
+	body {
+		font-family: var(--font-body);
+		font-weight: 400;
+	}
+
+	h1, h2, h3, h4, .font-heading {
+		font-family: var(--font-heading);
+		font-weight: 700;
 	}
 </style>
